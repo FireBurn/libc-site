@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>llvm-libc for Gentoo and Android</title>
+<meta name="description" content="Running real Linux and Android userlands on LLVM&#x27;s own C library.">
+<link rel="canonical" href="https://libc.fireburn.co.uk/">
+<style>
+:root { color-scheme: light dark; --bg: #faf8f5; --text: #1d1b19; --muted: #5f5a54; --accent: #b4430f; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141312; --text: #eeeae4; --muted: #aaa39a; --accent: #ff8a4c; } }
+body { margin: 0 auto; max-width: 42rem; padding: 3rem 1.25rem; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+h1 { margin: .5rem 0; font-size: 2.2rem; }
+.muted, footer { color: var(--muted); }
+footer { margin-top: 3rem; font-size: .85rem; }
+.fbnav { --fb-bg: #faf8f5; --fb-text: #1d1b19; --fb-line: #e4ded6; --fb-accent: #b4430f; --fb-hover: #f0ebe4; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; padding: .3rem 0; font: 600 1rem/1.4 system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { .fbnav { --fb-bg: #1d1b1a; --fb-text: #eeeae4; --fb-line: #33302d; --fb-accent: #ff8a4c; --fb-hover: #2a2725; } }
+.fbnav a { color: var(--fb-text); text-decoration: none; }
+.fbnav .fb-logo { font-size: 1.25rem; font-weight: 700; }
+.fbnav .fb-logo span { color: var(--fb-accent); }
+.fbnav details { position: relative; }
+.fbnav summary { cursor: pointer; padding: .35rem .8rem; border: 1px solid var(--fb-line); border-radius: .5rem; background: var(--fb-bg); color: var(--fb-text); list-style: none; }
+.fbnav summary::-webkit-details-marker { display: none; }
+.fbnav summary::after { content: " \25BE"; }
+.fbnav summary:focus-visible, .fbnav a:focus-visible { outline: 2px solid var(--fb-accent); outline-offset: 2px; }
+.fbnav ul { position: absolute; right: 0; z-index: 10; min-width: 12rem; max-height: 70vh; overflow: auto; margin: .3rem 0 0; padding: .3rem; list-style: none; background: var(--fb-bg); border: 1px solid var(--fb-line); border-radius: .6rem; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.fbnav li { display: block; margin: 0; padding: 0; background: none; border: 0; }
+.fbnav ul a { display: block; padding: .35rem .7rem; border-radius: .4rem; font-weight: 500; }
+.fbnav ul a:hover { background: var(--fb-hover); }
+.fbnav ul a[aria-current] { color: var(--fb-accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="fbnav" role="navigation" aria-label="FireBurn projects"><a class="fb-logo" href="https://www.fireburn.co.uk">Fire<span>Burn</span></a><details><summary>Projects</summary><ul><li><a href="https://www.fireburn.co.uk">All projects</a></li><li><a href="https://vino.fireburn.co.uk">Vino</a></li><li><a href="https://pwdhash.fireburn.co.uk">PwdHash</a></li><li><a href="https://lochssh.fireburn.co.uk">LochSSH</a></li><li><a href="https://gettaeit.fireburn.co.uk">Get Tae It</a></li><li><a href="https://raiform.fireburn.co.uk">RaiForm</a></li><li><a href="https://gillie.fireburn.co.uk">Gillie</a></li><li><a href="https://kdbtool.fireburn.co.uk">KdbTool</a></li><li><a href="https://libc.fireburn.co.uk" aria-current="page">llvm-libc</a></li><li><a href="https://overlay.fireburn.co.uk">Overlay</a></li><li><a href="https://openrgp.fireburn.co.uk">OpenRGP</a></li><li><a href="https://scalers.fireburn.co.uk">Scalers</a></li><li><a href="https://npu.fireburn.co.uk">ggml-xdna1</a></li><li><a href="https://q2rtx.fireburn.co.uk">Quake II RTX</a></li><li><a href="https://openarmada.fireburn.co.uk">OpenArmada</a></li><li><a href="https://noodl.fireburn.co.uk">NooDL</a></li></ul></details></div>
+<h1>llvm-libc for Gentoo and Android</h1>
+<p>Running real Linux and Android userlands on LLVM&#x27;s own C library.</p>
+<ul><li>A shared library build of llvm-libc, with its own loader</li><li>Gentoo running on it in place of glibc</li><li>Android running on it in place of bionic</li><li>Sending the pieces upstream in small groups, with 29 libc changes merged so far</li></ul>
+<p class="muted">Work in progress, on a branch of my llvm-project fork. Not an official LLVM release.</p>
+<h2>The shared library</h2>
+<p>LLVM&#x27;s libc is normally linked into each program as a static library. My branch also builds it as shared libraries, so a whole system can use one copy</p>
+<ul><li>Builds libc.so and libm.so for Linux, and names them as Android expects there</li><li>Adds several hundred functions that real programs needed, covering threads, locales, wide characters, name lookup and more</li><li>Keeps working when programs are built with link time optimisation</li><li>The binary interface isn&#x27;t stable yet, so programs may need rebuilding after an update</li></ul>
+<h2>The loader</h2>
+<p>The loader starts a program, finds the shared libraries it needs and connects them together. llvm-libc didn&#x27;t have one, so I wrote one that shares its code with dlopen</p>
+<ul><li>Handles dlopen, thread-local storage, symbol versions, lazy binding and LD_PRELOAD</li><li>Tells debuggers which libraries are loaded</li><li>Runs on x86-64 and AArch64, with a RISC-V version too</li><li>I&#x27;ve opened a draft upstream to ask how LLVM would like to take this forward</li></ul>
+<h2>Replacing glibc</h2>
+<p>On my Gentoo machine, llvm-libc is the system&#x27;s C library. It runs a full Plasma desktop, with Firefox and Chromium built against it</p>
+<ul><li>Types and constants match glibc&#x27;s where programs rely on them, which cuts down on patching</li><li>The Gentoo profile and the patches some packages need are in my overlay</li><li>Software only supplied for glibc, such as Steam, still uses its own separate copy of glibc</li></ul>
+<h2>Replacing bionic</h2>
+<p>Bionic is Android&#x27;s C library. On a OnePlus 11, I&#x27;ve replaced it with llvm-libc across the whole of LineageOS 24 (Android 17)</p>
+<ul><li>Provides the extra functions, headers and data layouts that Android code expects from bionic</li><li>Supports Android&#x27;s linker namespaces, which control the libraries each app can see</li><li>Looks names up through Android&#x27;s own network service</li><li>Runs precompiled apps and the phone&#x27;s vendor software without rebuilding them</li><li>64-bit only for now</li></ul>
+<h2>What's new</h2>
+<p class="muted">29 December 2026</p>
+<ul><li>I&#x27;ve installed a complete LineageOS 24 build on a OnePlus 11. Its apps, system services and vendor programs all use llvm-libc instead of bionic</li><li>Precompiled Android binaries run without being rebuilt. That includes Chrome from the Play Store and the vendor&#x27;s own modem and fingerprint software</li><li>Chrome needs two loader fixes that are still being reviewed, so they aren&#x27;t in the public branch yet</li><li>The phone runs Linux 7.4 with my own patches and Mesa&#x27;s open graphics drivers. Sending the kernel work upstream is next</li><li>It&#x27;s 64-bit only, and there&#x27;s still testing to do</li></ul>
+<p><a href="https://github.com/FireBurn/llvm-project/tree/libc-shared-lib-support">Source on GitHub</a> · <a href="https://github.com/llvm/llvm-project/pull/236698">Loader draft on GitHub</a> · <a href="https://discourse.llvm.org/t/shared-llvm-libc-with-a-dynamic-loader-running-a-self-hosting-gentoo-system/91817">Introduction on the LLVM forum</a> · <a href="https://overlay.fireburn.co.uk">Gentoo overlay</a> · <a href="https://buymeacoffee.com/fireburn">Buy me a coffee</a></p>
+<footer>All trade marks belong to their owners. This project is not affiliated with or endorsed by the owners of any product it names.</footer>
+</body>
+</html>
